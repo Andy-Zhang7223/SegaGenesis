@@ -1,11 +1,10 @@
 #include <genesis.h>
 #include "resources.h"
-int h_scroll_offset = 1;
-int hscroll_offset_fore = 0;
+// VRAM setup
+u16 ind = TILE_USER_INDEX;
 int main(bool hardReset)
 {
-    // VRAM setup
-    u16 ind = TILE_USER_INDEX;
+
     PAL_setPalette(PAL0, green_hill_bg.palette->data, DMA);
     VDP_drawImageEx(BG_B, &green_hill_bg, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, ind), 0, 0, FALSE, TRUE);
     // Foreground
@@ -15,10 +14,21 @@ int main(bool hardReset)
     VDP_drawImageEx(BG_A, &green_hill_fg, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, ind), 0, 0, FALSE, TRUE);
     // Advance VRAM index past fg1's tiles for any future graphics
     ind += fg1.tileset->numTile;
+    int hscroll_offset = 0;      // Tracks BG_B (background) position
+    int hscroll_offset_fore = 0; // Tracks BG_A (foreground) position
     VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
-    VDP_setHorizontalScroll(BG_B, 10);
+
     while (TRUE)
     {
+        // Apply current pixel offsets to each plane
+        VDP_setHorizontalScroll(BG_B, hscroll_offset);
+        VDP_setHorizontalScroll(BG_A, hscroll_offset_fore);
+
+        // Move background slowly (1 px/frame) and foreground faster (2 px/frame)
+        hscroll_offset -= 1;
+        hscroll_offset_fore -= 2;
+
+        // Wait for vertical blanking to render the frame cleanly
         SYS_doVBlankProcess();
     }
 }
